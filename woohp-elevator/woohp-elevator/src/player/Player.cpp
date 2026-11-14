@@ -1,25 +1,34 @@
+#include <GLFW/glfw3.h>
+
 #include "Player.h"
 #include "../elevator/Elevator.h"
-#include <GLFW/glfw3.h>
+
 #include <cmath>
 
+// -------- elevator cabin boundaries --------
 constexpr float CABIN_LEFT = 0.81f;
 constexpr float CABIN_RIGHT = 0.95f;
 constexpr float FLOOR_OFFSET = 0.03f;
 constexpr float HALF_FLOOR = 0.125f;
 
+// -------- player initialization --------
 void Player::init(float aspect) {
-    width = height * (PLAYER_IMG_W / PLAYER_IMG_H) * aspect;
+    width = height * (PLAYER_IMG_WIDTH / PLAYER_IMG_HEIGHT) * aspect;
 }
 
+// checks whether the player has reached the elevator call button
 bool Player::isAtCallButton() const {
     return !insideElevator && x + width >= PLAYER_RIGHT - 0.01f;
 }
 
-void Player::update(GLFWwindow* window, const Elevator& elevator, float dt) {
+// -------- player movement and position update --------
+void Player::update(GLFWwindow* window, const Elevator& elevator, float delta) {
+    
+    // check elevator position and door state
     bool elevatorHere = elevator.isAtFloor(floor);
     bool doorsOpen = elevatorHere && elevator.doorOpenAmount >= 0.9f;
 
+    // determine movement boundaries based on elevator position and player location
     float minX, maxX;
     if (insideElevator) {
         minX = doorsOpen ? PLAYER_LEFT : CABIN_LEFT;
@@ -30,22 +39,31 @@ void Player::update(GLFWwindow* window, const Elevator& elevator, float dt) {
         maxX = doorsOpen ? (CABIN_RIGHT - width) : (PLAYER_RIGHT - width);
     }
 
+    // update walking animation based on actual movement
     float oldX = x;
     float move = 0.0f;
-    if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS) { move -= speed * dt; facingLeft = true; }
-    if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS) { move += speed * dt; facingLeft = false; }
+    if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS) { 
+        move -= speed * delta;
+        facingLeft = true;
+    }
+
+    if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS) {
+        move += speed * delta;
+        facingLeft = false;
+    }
 
     x += move;
     x = std::fmax(minX, std::fmin(x, maxX));
 
-    // walks only if actually moved (not when pushing against an edge)
+    // update walking animation based on actual movement
     isWalking = std::fabs(x - oldX) > 0.00001f;
-    walkTimer = isWalking ? walkTimer + dt : 0.0f;
+    walkTimer = isWalking ? walkTimer + delta : 0.0f;
 
+    // determine whether the player is inside the elevator
     float centerX = x + width / 2.0f;
     insideElevator = centerX > 0.78f;
 
-    // line the player stands on
+    // determine the floor line the player stands on
     float lineY;
     if (insideElevator) {
         floor = elevator.currentFloorIndex;
@@ -55,7 +73,7 @@ void Player::update(GLFWwindow* window, const Elevator& elevator, float dt) {
         lineY = getFloorLineY(floor);
     }
 
-    // smooth step up over the threshold (x from 0.74 to 0.80)
+    // smoothly adjust player height when entering or leaving the elevator
     float t = std::fmax(0.0f, std::fmin((centerX - 0.74f) / 0.06f, 1.0f));
     y = lineY + FLOOR_OFFSET * t;
 }

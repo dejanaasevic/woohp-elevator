@@ -33,8 +33,8 @@ const ButtonRectangle BUTTON_RECTS[BUTTON_COUNT] = {
 
 Button getPressedButton(float x, float y) {
     for (int i = 0; i < BUTTON_COUNT; i++) {
-        const ButtonRectangle& b = BUTTON_RECTS[i];
-        if (x >= b.x1 && x <= b.x2 && y >= b.y1 && y <= b.y2)
+        const ButtonRectangle& button = BUTTON_RECTS[i];
+        if (x >= button.x1 && x <= button.x2 && y >= button.y1 && y <= button.y2)
             return (Button)i;
     }
     return BTN_NONE;

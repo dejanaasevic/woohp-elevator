@@ -1,39 +1,36 @@
-#include "TextUtil.h"
-#include "Util.h"
-
 #include <GL/glew.h>
 #include <GLFW/glfw3.h>
 #include <ft2build.h>
 #include FT_FREETYPE_H
 
+#include "Util.h"
+#include "TextUtil.h"
+
 #include <iostream>
 #include <map>
 
-namespace
+// data needed to draw a single character
+struct Character
 {
-    // data needed to draw a single character
-    struct Character
-    {
-        unsigned int texture;   
-        int sizeX;
-        int sizeY;      
-        int bearingX;
-        int bearingY;
-        unsigned int advance;   
-    };
+    unsigned int texture;   
+    int sizeX;
+    int sizeY;      
+    int bearingX;
+    int bearingY;
+    unsigned int advance;   
+};
 
-    // map stores the data for all loaded characters
-    std::map<unsigned char, Character> characters;
+// map stores the data for all loaded characters
+std::map<unsigned char, Character> characters;
 
-    // VAO, VBO and shader definitions
-    unsigned int textVAO = 0;
-    unsigned int textVBO = 0;
-    unsigned int textShader = 0;
+// VAO, VBO and shader definitions
+unsigned int textVAO = 0;
+unsigned int textVBO = 0;
+unsigned int textShader = 0;
 
-    // variables for converting pixel into normalized coordinates range
-    float pixelToNdcX = 0.0f;
-    float pixelToNdcY = 0.0f;
-}
+// variables for converting pixel into normalized coordinates range
+float pixelToNdcX = 0.0f;
+float pixelToNdcY = 0.0f;
 
 // initializes the text rendering system
 bool initText(const char* fontPath, unsigned int pixelSize, unsigned int windowWidth,
@@ -169,7 +166,7 @@ void renderText(const std::string& text, float x, float y, float scale, float r,
             continue;
         }
 
-        // get its texture and metrics
+        // get it's texture and metrics
         const Character& ch = it->second;
 
         // calculate character position and size

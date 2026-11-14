@@ -1,6 +1,7 @@
-#include "Elevator.h"
 #include <cmath>
 #include <cstdlib>
+
+#include "Elevator.h"
 
 void Elevator::reopenDoors() {
     doorTimer = 0.0f;
@@ -10,19 +11,24 @@ void Elevator::reopenDoors() {
     state = DOOR_OPENING;
 }
 
+// checks whether the elevator has reached a specific floor
 bool Elevator::isAtFloor(int floor) const {
-    return state != MOVING && state != STOPPED
-        && currentFloorIndex == floor
-        && std::fabs(y - FLOOR_HEIGHT[floor]) < 0.001f;
+    return state != MOVING && state != STOPPED && currentFloorIndex == floor && std::fabs(y - FLOOR_HEIGHT[floor]) < 0.001f;
 }
 
+// returns the label of the elevator's current floor
 std::string Elevator::currentFloorLabel() const {
-    for (int i = FLOOR_COUNT - 1; i >= 0; i--) {
-        if (y >= FLOOR_HEIGHT[i]) return FLOOR_LABELS[i];
+    for (int i = FLOOR_COUNT - 1; i >= 0; i--) 
+    {
+        if (y >= FLOOR_HEIGHT[i]) 
+        {
+            return FLOOR_LABELS[i];
+        }
     }
     return "";
 }
 
+// floor selection and direction handling 
 int Elevator::findSelectedFloor() {
     if (direction == NONE) {
         int nearestFloorIndex = -1;
@@ -47,24 +53,47 @@ int Elevator::findSelectedFloor() {
 
     if (direction == UP) {
         for (int i = currentFloorIndex + 1; i < FLOOR_COUNT; i++)
-            if (floorSelected[i]) return i;
+        {
+            if (floorSelected[i])
+            {
+                return i;
+            }
+        }
 
         for (int i = currentFloorIndex - 1; i >= 0; i--)
-            if (floorSelected[i]) { direction = DOWN; return i; }
+        {
+            if (floorSelected[i]) 
+            { 
+                direction = DOWN;
+                return i;
+            }
+        }
     }
     else {
-        for (int i = currentFloorIndex - 1; i >= 0; i--)
-            if (floorSelected[i]) return i;
+            for (int i = currentFloorIndex - 1; i >= 0; i--)
+            {
+                if (floorSelected[i]) 
+                {
+                    return i;
+                }
+            }
 
         for (int i = currentFloorIndex + 1; i < FLOOR_COUNT; i++)
-            if (floorSelected[i]) { direction = UP; return i; }
+        {
+            if (floorSelected[i]) 
+            { 
+                direction = UP;
+                return i;
+            }
+        }
     }
 
     direction = NONE;
     return -1;
 }
 
-void Elevator::update(float dt) {
+// elevator state and movement update 
+void Elevator::update(float delta) {
     switch (state) {
     case IDLE: {
         floorSelected[currentFloorIndex] = false;
@@ -94,7 +123,7 @@ void Elevator::update(float dt) {
         }
 
         float targetY = FLOOR_HEIGHT[targetFloorIndex];
-        float step = speed * dt;
+        float step = speed * delta;
 
         if (std::fabs(targetY - y) <= step) {
             controlButtonActive[VENT_BUTTON] = false;
@@ -108,12 +137,18 @@ void Elevator::update(float dt) {
             timerExtend = false;
             state = DOOR_OPENING;
         }
-        else if (targetY > y) y += step;
-        else                  y -= step;
+        else if (targetY > y) 
+        {
+            y += step;
+        }
+        else                 
+        {
+            y -= step;
+        }
         break;
     }
     case DOOR_OPENING:
-        doorOpenAmount += doorSpeed * dt;
+        doorOpenAmount += doorSpeed * delta;
         if (doorOpenAmount >= 1.0f) {
             doorOpenAmount = 1.0f;
             state = DOOR_OPEN;
@@ -121,12 +156,12 @@ void Elevator::update(float dt) {
         break;
 
     case DOOR_OPEN:
-        doorTimer += dt;
+        doorTimer += delta;
         if (doorTimer >= doorTimerLimit) state = DOOR_CLOSING;
         break;
 
     case DOOR_CLOSING:
-        doorOpenAmount -= doorSpeed * dt;
+        doorOpenAmount -= doorSpeed * delta;
         if (doorOpenAmount <= 0.0f) {
             doorOpenAmount = 0.0f;
             timerExtend = false;
@@ -142,6 +177,7 @@ void Elevator::update(float dt) {
     }
 }
 
+// same floor requests 
 void Elevator::callFromFloor(int floor) {
     if (isAtFloor(floor)) {
         if (state == IDLE || state == DOOR_CLOSING) reopenDoors();
@@ -151,11 +187,12 @@ void Elevator::callFromFloor(int floor) {
     }
 }
 
-void Elevator::pressButton(Button b) {
-    if (b >= BTN_SU && b <= BTN_6) {
-        callFromFloor((int)b);   
+//  control panel input handling
+void Elevator::pressButton(Button button) {
+    if (button >= BTN_SU && button <= BTN_6) {
+        callFromFloor((int)button);   
     }
-    else if (b == BTN_OPEN) {
+    else if (button == BTN_OPEN) {
         bool atFloor = std::fabs(y - FLOOR_HEIGHT[currentFloorIndex]) < 0.001f;
 
         if ((state == IDLE || state == DOOR_CLOSING) && atFloor) {
@@ -168,13 +205,13 @@ void Elevator::pressButton(Button b) {
             doorTimerLimit += 5.0f;
         }
     }
-    else if (b == BTN_CLOSE) {
+    else if (button == BTN_CLOSE) {
         if (state == DOOR_OPEN || state == DOOR_OPENING) {
             controlButtonActive[CLOSE_BUTTON] = true;
             state = DOOR_CLOSING;
         }
     }
-    else if (b == BTN_STOP) {
+    else if (button == BTN_STOP) {
         if (state == MOVING) {
             controlButtonActive[STOP_BUTTON] = true;
             state = STOPPED;
@@ -184,7 +221,7 @@ void Elevator::pressButton(Button b) {
             state = MOVING;
         }
     }
-    else if (b == BTN_VENT) {
+    else if (button == BTN_VENT) {
         controlButtonActive[VENT_BUTTON] = true;
     }
 }

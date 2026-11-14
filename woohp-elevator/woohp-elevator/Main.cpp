@@ -1,30 +1,40 @@
 ﻿#include <GL/glew.h>
 #include <GLFW/glfw3.h>
-#include <iostream>
-#include <cmath>
+
 #include "src/util/Util.h"
 #include "src/util/TextUtil.h"
-#include <chrono>
-#include <thread>
 #include "src/configuration/Configuration.h"
 #include "src/elevator/Elevator.h"
 #include "src/player/Player.h"
 
+#include <iostream>
+#include <cmath>
+#include <chrono>
+#include <thread>
 
+// -------- global variables and application state --------
 unsigned int WINDOW_WIDTH = 1200;    
 unsigned int WINDOW_HEIGHT = 800;
-bool ventCursorShown = false;
+
+float delta = 0.0f;
 
 Elevator elevator;
 Player   player;
-float delta = 0.0f;
 
 GLFWcursor* cursor = nullptr;
 GLFWcursor* cursorVentilation = nullptr;
+bool ventCursorShown = false;
 
+// -------- input callbacks --------
 void mouseCallback(GLFWwindow* window, int button, int action, int mods) {
-    if (button != GLFW_MOUSE_BUTTON_LEFT || action != GLFW_PRESS) return;
-    if (!player.insideElevator) return;
+    if (button != GLFW_MOUSE_BUTTON_LEFT || action != GLFW_PRESS) 
+    {
+        return;
+    }
+    if (!player.insideElevator) 
+    {
+        return;
+    }
 
     int width, height;
     glfwGetWindowSize(window, &width, &height);
@@ -48,6 +58,7 @@ void keyboardCallback(GLFWwindow* window, int key, int scancode, int action, int
     }
 }
 
+// -------- application initialization --------
 int main()
 {
     if (!glfwInit())
@@ -61,10 +72,11 @@ int main()
 
     glfwSetErrorCallback([](int code, const char* msg) {
         std::cerr << "GLFW error " << code << ": " << msg << std::endl;
-        });
+    });
 
     glfwWindowHint(GLFW_AUTO_ICONIFY, GLFW_FALSE);   
 
+    // set up fullscreen window
     GLFWmonitor* monitor = glfwGetPrimaryMonitor();
     const GLFWvidmode* mode = glfwGetVideoMode(monitor);
     glfwWindowHint(GLFW_RED_BITS, mode->redBits);
@@ -87,6 +99,7 @@ int main()
 
     player.init((float)WINDOW_HEIGHT / WINDOW_WIDTH);
 
+    // load cursors and set up default cursor
     cursor = loadImageToCursor("img/black_propeller.png");
     cursorVentilation = loadImageToCursor("img/mint_propeller.png");
 
@@ -96,6 +109,7 @@ int main()
     }
     glfwSetCursor(window, cursor);
 
+    // register callback functions
     glfwSetMouseButtonCallback(window, mouseCallback);
     glfwSetKeyCallback(window, keyboardCallback);
 
@@ -104,16 +118,19 @@ int main()
         return terminateWithError("Failed to initialize GLEW.");
     }
 
+    // load shader programs
     unsigned int shaderProgram = createShader(
         "shaders/basic.vert",
         "shaders/basic.frag"
     );
 
+    // load fonts
     if (!initText("fonts/segoeui.ttf", 72, WINDOW_WIDTH, WINDOW_HEIGHT))
     {
         return terminateWithError("Failed to load font.");
     }
 
+    // load textures
     unsigned int playerTexture;
     preprocessTexture(playerTexture, "img/player_idle.png");
 
@@ -126,6 +143,10 @@ int main()
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
+
+    // -------- OpenGL geometry setup --------
+
+    // control panel background definition
     float controlPanelVertices[] = {
         -1.0f, -1.0f, 0.822f, 0.825f, 0.832f,
         -1.0f,  1.0f, 0.822f, 0.825f, 0.832f,
@@ -133,6 +154,7 @@ int main()
          0.0f, -1.0f, 0.822f, 0.825f, 0.832f,
     };
 
+    // VAO and VBO definition
     unsigned int controlPanelVAO;
     unsigned int controlPanelVBO;
 
@@ -143,12 +165,15 @@ int main()
     glBindBuffer(GL_ARRAY_BUFFER, controlPanelVBO);
     glBufferData(GL_ARRAY_BUFFER, sizeof(controlPanelVertices), controlPanelVertices, GL_STATIC_DRAW);
 
+    // position attribute
     glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)0);
     glEnableVertexAttribArray(0);
 
+    // color attribute
     glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)(2 * sizeof(float)));
     glEnableVertexAttribArray(1);
 
+    // elevator scene background definition
     float elevatorSceneVertices[] = {
          0.0f, -1.0f, 0.125f, 0.137f, 0.153f,
          0.0f,  1.0f, 0.125f, 0.137f, 0.153f,
@@ -156,6 +181,7 @@ int main()
          1.0f, -1.0f, 0.125f, 0.137f, 0.153f,
     };
 
+    // VAO and VBO definition
     unsigned int elevatorSceneVAO;
     unsigned int elevatorSceneVBO;
 
@@ -166,12 +192,15 @@ int main()
     glBindBuffer(GL_ARRAY_BUFFER, elevatorSceneVBO);
     glBufferData(GL_ARRAY_BUFFER, sizeof(elevatorSceneVertices), elevatorSceneVertices, GL_STATIC_DRAW);
 
+    // position attribute
     glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)0);
     glEnableVertexAttribArray(0);
 
+    // color attribute
     glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)(2 * sizeof(float)));
     glEnableVertexAttribArray(1);
 
+    // panel elements definition
     float panelElementsVertices[] = {
 
         // CURRENT FLOOR background
@@ -253,6 +282,7 @@ int main()
         -0.080f, -0.530f, 0.204f, 0.224f, 0.251f,
     };
 
+    // VAO and VBO definition
     unsigned int panelElementsVAO;
     unsigned int panelElementsVBO;
 
@@ -264,12 +294,15 @@ int main()
 
     glBufferData(GL_ARRAY_BUFFER, sizeof(panelElementsVertices), panelElementsVertices, GL_STATIC_DRAW);
 
+    // position attribute
     glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)0);
     glEnableVertexAttribArray(0);
 
+    // color attribute
     glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)(2 * sizeof(float)));
     glEnableVertexAttribArray(1);
 
+    // elevator elements definition
     float elevatorElementsVertices[] = {
 
         // HALLWAY BACKGROUND
@@ -315,6 +348,7 @@ int main()
         0.98f,  0.75f, 0.125f, 0.137f, 0.153f,
     };
 
+    // 
     unsigned int elevatorElementsVAO;
     unsigned int elevatorElementsVBO;
 
@@ -448,6 +482,7 @@ int main()
         0.88f,  0.96f, 0.204f, 0.224f, 0.251f,
     };
 
+    // VAO and VBO definition
     unsigned int floorDoorsVAO;
     unsigned int floorDoorsVBO;
 
@@ -459,12 +494,15 @@ int main()
 
     glBufferData(GL_ARRAY_BUFFER, sizeof(floorDoorsVertices), floorDoorsVertices, GL_STATIC_DRAW);
 
+    // position attribute
     glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)0);
     glEnableVertexAttribArray(0);
 
+    // color attribute
     glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)(2 * sizeof(float)));
     glEnableVertexAttribArray(1);
 
+    // elevator definition
     float elevatorVertices[] = {
 
         // ELEVATOR outer frame
@@ -496,6 +534,7 @@ int main()
         0.88f, -0.29f, 0.204f, 0.224f, 0.251f,
     };
 
+    // VAO and VBO definition
     unsigned int elevatorVAO;
     unsigned int elevatorVBO;
 
@@ -507,12 +546,15 @@ int main()
 
     glBufferData(GL_ARRAY_BUFFER, sizeof(elevatorVertices), elevatorVertices, GL_STATIC_DRAW);
 
+    // position attribute
     glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)0);
     glEnableVertexAttribArray(0);
 
+    // color attribute
     glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)(2 * sizeof(float)));
     glEnableVertexAttribArray(1);
 
+    // button frame definition
     float buttonFrameVertices[] = {
         // SU
         -0.920f,  0.200f, 1.0f, 1.0f, 1.0f,
@@ -580,6 +622,7 @@ int main()
         -0.080f, -0.530f, 1.0f, 1.0f, 1.0f,
     };
 
+    // VAO and VBO definition
     unsigned int buttonFrameVAO;
     unsigned int buttonFrameVBO;
 
@@ -591,12 +634,15 @@ int main()
 
     glBufferData(GL_ARRAY_BUFFER, sizeof(buttonFrameVertices), buttonFrameVertices, GL_STATIC_DRAW);
 
+    // position attribute
     glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)0);
     glEnableVertexAttribArray(0);
 
+    // color attribute
     glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)(2 * sizeof(float)));
     glEnableVertexAttribArray(1);
 
+    // player definition
     float playerVertices[] = {
         0.0f, 0.0f, 1.0f, 1.0f, 1.0f, 0.0f, 0.0f,
         0.0f, player.height, 1.0f, 1.0f, 1.0f, 0.0f, 1.0f,
@@ -604,6 +650,7 @@ int main()
         player.width, 0.0f, 1.0f, 1.0f, 1.0f, 1.0f, 0.0f
     };
     
+    // VAO and VBO definition
     unsigned int playerVAO;
     unsigned int playerVBO;
 
@@ -615,19 +662,22 @@ int main()
 
     glBufferData(GL_ARRAY_BUFFER, sizeof(playerVertices), playerVertices, GL_STATIC_DRAW);
 
+    // position attribute
     glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 7 * sizeof(float), (void*)0);
     glEnableVertexAttribArray(0);
 
+    // color attribute
     glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 7 * sizeof(float), (void*)(2 * sizeof(float)));
     glEnableVertexAttribArray(1);
 
+    // texture attribute
     glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, 7 * sizeof(float), (void*)(5 * sizeof(float)));
     glEnableVertexAttribArray(2);
 
-
-    float tagH = 0.10f;
-    float tagW = tagH * (TAG_IMG_W / TAG_IMG_H) * ((float)WINDOW_HEIGHT / WINDOW_WIDTH);
-    float tx0 = -0.99f, ty0 = -0.99f, tx1 = tx0 + tagW, ty1 = ty0 + tagH;
+    // student tag definition
+    float tagHeight = 0.10f;
+    float tagWidth = tagHeight * (TAG_IMG_WIDTH / TAG_IMG_HEIGHT) * ((float)WINDOW_HEIGHT / WINDOW_WIDTH);
+    float tx0 = -0.99f, ty0 = -0.99f, tx1 = tx0 + tagWidth, ty1 = ty0 + tagHeight;
 
     float tagVertices[] = {
         tx0, ty0, 1,1,1, 0,0,
@@ -636,6 +686,7 @@ int main()
         tx1, ty0, 1,1,1, 1,0,
     };
 
+    // VAO and VBO definition
     unsigned int tagVAO;
     unsigned int tagVBO;
 
@@ -647,51 +698,65 @@ int main()
 
     glBufferData(GL_ARRAY_BUFFER, sizeof(tagVertices), tagVertices, GL_STATIC_DRAW);
 
+    // position attribute
     glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 7 * sizeof(float), (void*)0);
     glEnableVertexAttribArray(0);
 
+    // color attribute
     glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 7 * sizeof(float), (void*)(2 * sizeof(float)));
     glEnableVertexAttribArray(1);
 
+    // texture attribute
     glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, 7 * sizeof(float), (void*)(5 * sizeof(float)));
     glEnableVertexAttribArray(2);
 
+    // set background
     glClearColor(0.08f, 0.09f, 0.10f, 1.0f);
 
+    // define uniforms locations
     int uPosLoc = glGetUniformLocation(shaderProgram, "uPos");
     int uUseTexLoc = glGetUniformLocation(shaderProgram, "uUseTex");
     int uFlipLoc = glGetUniformLocation(shaderProgram, "uFlip");
     int uAlphaLoc = glGetUniformLocation(shaderProgram, "uAlpha");
 
+    // lambda for player drawing
     auto drawPlayer = [&]() {
-        unsigned int tex = (player.isWalking && ((int)(player.walkTimer * 8.0f) % 2 == 1))
-            ? playerWalkTexture : playerTexture;
+        unsigned int texture = (player.isWalking && ((int)(player.walkTimer * 8.0f) % 2 == 1)) ? playerWalkTexture : playerTexture;
 
         glActiveTexture(GL_TEXTURE0);
-        glBindTexture(GL_TEXTURE_2D, tex);
+        glBindTexture(GL_TEXTURE_2D, texture);
+       
         glUniform1i(uUseTexLoc, true);
         glUniform2f(uPosLoc, player.x, player.y);
         glUniform1i(uFlipLoc, player.facingLeft);
+        
         glBindVertexArray(playerVAO);
+        
         glDrawArrays(GL_TRIANGLE_FAN, 0, 4);
+        
         glUniform1i(uUseTexLoc, false);
         glUniform1i(uFlipLoc, false);
-        };
+    };
 
     double lastTime = glfwGetTime();
 
+    // main loop for rendering
     while (!glfwWindowShouldClose(window))
     {
         auto frameStart = std::chrono::steady_clock::now();
         double now = glfwGetTime();
         delta = (float)(now - lastTime);
         lastTime = now;
-        if (delta > 0.05f) delta = 0.05f;
+        if (delta > 0.05f) 
+        {
+            delta = 0.05f;
+        }
 
+        // update elevator and player positions
         elevator.update(delta);
         player.update(window, elevator, delta);
 
-
+        // ventilation cursor activation
         bool vent = elevator.controlButtonActive[VENT_BUTTON];
         if (vent != ventCursorShown) {
             glfwSetCursor(window, vent ? cursorVentilation : cursor);
@@ -704,6 +769,7 @@ int main()
 
         glUseProgram(shaderProgram);
 
+        // set default values for uniforms
         glUniform2f(uPosLoc, 0.0f, 0.0f);
         glUniform1i(uUseTexLoc, false);
         glUniform1i(uFlipLoc, false);
@@ -736,17 +802,17 @@ int main()
         // door center lines
         glDrawArrays(GL_LINES, FLOOR_COUNT * 2 * 4, FLOOR_COUNT * 2);
 
-        // elevator frame + interior (no clipping)
+        // draw elevator frame and interior 
         glUniform2f(uPosLoc, 0.0f, elevatorOffset);
         glBindVertexArray(elevatorVAO);
-        glDrawArrays(GL_TRIANGLE_FAN, 0, 4);   // frame
-        glDrawArrays(GL_TRIANGLE_FAN, 4, 4);   // interior
+        glDrawArrays(GL_TRIANGLE_FAN, 0, 4);   
+        glDrawArrays(GL_TRIANGLE_FAN, 4, 4);   
 
-        // player (in the hallway or in the cabin)
+        // draw player 
         drawPlayer();
 
-        // doors, clipped so they don't leave the cabin
-        glBindVertexArray(elevatorVAO);        // drawPlayer changed the VAO
+        // draw elevator door
+        glBindVertexArray(elevatorVAO);       
         int clipX = (int)((0.81f + 1.0f) / 2.0f * WINDOW_WIDTH);
         int clipY = (int)((-0.47f + elevatorOffset + 1.0f) / 2.0f * WINDOW_HEIGHT);
         int clipWidth = (int)((0.95f - 0.81f) / 2.0f * WINDOW_WIDTH);
@@ -769,7 +835,6 @@ int main()
             glUniform2f(uPosLoc, 0.0f, elevatorOffset);
             glDrawArrays(GL_LINES, 16, 2);
         }
-        // reset offset so the control panel is not moved
         glUniform2f(uPosLoc, 0.0f, 0.0f);
 
         // draw control panel elements
@@ -807,6 +872,7 @@ int main()
         glUniform1f(uAlphaLoc, 1.0f);
 
         // draw text 
+        
         // header for control panel
         renderText("WOOHP.", -0.92f, 0.86f, 0.8f, 0.125f, 0.137f, 0.153f);
         renderText("ELEVATOR MANAGEMENT SYSTEM", -0.92f, 0.79f, 0.28f, 0.4f, 0.4f, 0.45f);
@@ -851,33 +917,46 @@ int main()
         glfwSwapBuffers(window);
         glfwPollEvents();
 
+        // frame limiter
         auto frameEnd = std::chrono::steady_clock::now();
         std::chrono::duration<double> elapsed = frameEnd - frameStart;
-        double remaining = FRAME_TIME - elapsed.count();
-        if (remaining > 0.002)
-            std::this_thread::sleep_for(std::chrono::duration<double>(remaining - 0.002));
-        while (std::chrono::duration<double>(std::chrono::steady_clock::now() - frameStart).count() < FRAME_TIME) {}
+
+        if (elapsed.count() < FRAME_TIME)
+        {
+            std::this_thread::sleep_for(std::chrono::duration<float>(FRAME_TIME - elapsed.count()));
+        }
     }
+
+    // cleanup
+    glDeleteProgram(shaderProgram);
 
     glDeleteVertexArrays(1, &controlPanelVAO);
     glDeleteBuffers(1, &controlPanelVBO);
+    
     glDeleteVertexArrays(1, &elevatorSceneVAO);
     glDeleteBuffers(1, &elevatorSceneVBO);
+    
     glDeleteVertexArrays(1, &panelElementsVAO);
     glDeleteBuffers(1, &panelElementsVBO);
+    
     glDeleteVertexArrays(1, &elevatorElementsVAO);
     glDeleteBuffers(1, &elevatorElementsVBO);
-    glDeleteProgram(shaderProgram);
+    
     glDeleteVertexArrays(1, &floorDoorsVAO);
     glDeleteBuffers(1, &floorDoorsVBO);
+    
     glDeleteVertexArrays(1, &elevatorVAO);
     glDeleteBuffers(1, &elevatorVBO);
+    
     glDeleteVertexArrays(1, &buttonFrameVAO);
     glDeleteBuffers(1, &buttonFrameVBO);
+    
     glDeleteVertexArrays(1, &playerVAO);
     glDeleteBuffers(1, &playerVBO);
+    
     glDeleteVertexArrays(1, &tagVAO);
     glDeleteBuffers(1, &tagVBO);
+    
     glDeleteTextures(1, &playerTexture);
     glDeleteTextures(1, &playerWalkTexture);
     glDeleteTextures(1, &studentTagTexture);
@@ -885,8 +964,10 @@ int main()
     cleanupText();
 
     glfwDestroyWindow(window);
+    
     glfwDestroyCursor(cursor);
     glfwDestroyCursor(cursorVentilation);
+    
     glfwTerminate();
 
     return 0;

@@ -157,7 +157,6 @@ GLFWcursor* loadImageToCursor(const char* filePath) {
     }
 }
 
-// handles errors and terminates the application
 int terminateWithError(const char* message)
 {
     std::cerr << message << std::endl;
@@ -165,7 +164,6 @@ int terminateWithError(const char* message)
     return -1;
 }
 
-// helper function to load and preprocess a texture
 void preprocessTexture(unsigned& texture, const char* filepath) {
     texture = loadImageToTexture(filepath);
     glBindTexture(GL_TEXTURE_2D, texture);
