@@ -126,15 +126,6 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClInclude Include="src\stb_image.h" />
-    <ClInclude Include="src\TextUtil.h" />
-  </ItemGroup>
-  <ItemGroup>
-    <ClCompile Include="Main.cpp" />
-    <ClCompile Include="src\TextUtil.cpp" />
-    <ClCompile Include="src\Util.cpp" />
-  </ItemGroup>
-  <ItemGroup>
     <None Include="packages.config" />
     <None Include="shaders\basic.frag" />
     <None Include="shaders\basic.vert" />
@@ -147,7 +138,25 @@
   <ItemGroup>
     <Image Include="img\black_propeller.png" />
     <Image Include="img\mint_propeller.png" />
-    <Image Include="img\player_walk.png" />
+    <Image Include="img\player_idle.png" />
+    <Image Include="img\player_walking.png" />
+    <Image Include="img\student_tag.png" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="src\configuration\Configuration.h" />
+    <ClInclude Include="src\elevator\Elevator.h" />
+    <ClInclude Include="src\player\Player.h" />
+    <ClInclude Include="src\util\stb_image.h" />
+    <ClInclude Include="src\util\TextUtil.h" />
+    <ClInclude Include="src\util\Util.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="Main.cpp" />
+    <ClCompile Include="src\configuration\Configuration.cpp" />
+    <ClCompile Include="src\elevator\Elevator.cpp" />
+    <ClCompile Include="src\player\Player.cpp" />
+    <ClCompile Include="src\util\TextUtil.cpp" />
+    <ClCompile Include="src\util\Util.cpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

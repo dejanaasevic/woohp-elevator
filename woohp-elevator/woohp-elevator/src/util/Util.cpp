@@ -156,3 +156,25 @@ GLFWcursor* loadImageToCursor(const char* filePath) {
         return nullptr;
     }
 }
+
+// handles errors and terminates the application
+int terminateWithError(const char* message)
+{
+    std::cerr << message << std::endl;
+    glfwTerminate();
+    return -1;
+}
+
+// helper function to load and preprocess a texture
+void preprocessTexture(unsigned& texture, const char* filepath) {
+    texture = loadImageToTexture(filepath);
+    glBindTexture(GL_TEXTURE_2D, texture);
+
+    glGenerateMipmap(GL_TEXTURE_2D);
+
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+}

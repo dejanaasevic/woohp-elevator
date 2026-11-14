@@ -4,3 +4,5 @@
 unsigned int createShader(const char* vsSource, const char* fsSource);
 unsigned loadImageToTexture(const char* filePath);
 GLFWcursor* loadImageToCursor(const char* filePath);
+int terminateWithError(const char* message);
+void preprocessTexture(unsigned& texture, const char* filepath);
